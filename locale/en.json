@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Persona router",
+    "description": "Picks the system-prompt persona by model family: each family reads its own Markdown persona file. Edit the files, not the code.",
+    "detail": "docs/DETAIL.md"
+  }
+}

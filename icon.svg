@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Persona router">
+  <rect width="64" height="64" rx="14" fill="#1E3ABA"/>
+  <circle cx="16" cy="19" r="6" fill="#3B82F6"/>
+  <circle cx="16" cy="45" r="6" fill="#A78BFA"/>
+  <path d="M23 20 L33 28" stroke="#F4F6FB" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M23 44 L33 36" stroke="#F4F6FB" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <rect x="35" y="21" width="21" height="21" rx="6" fill="#F4F6FB"/>
+  <path d="M41 41 L41 47 L48 41 Z" fill="#F4F6FB"/>
+  <circle cx="45.5" cy="31.5" r="2.4" fill="#1E3ABA"/>
+</svg>

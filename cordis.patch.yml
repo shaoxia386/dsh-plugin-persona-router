@@ -1,0 +1,17 @@
+# persona-router：按模型家族切换人设
+#
+# 注册一个 order 0 的系统提示词段落，组装时读取 context.modelSelection，
+# 按模型 id 里的家族词选择人设文件（默认 $DSH_HOME/persona/<name>.md，
+# 九个家族各一份；匹配表与配置见 docs/DETAIL.md）。
+#
+# ⚠️ 与 @deepseek-ai/dsh-persona 的关系：
+#   dsh-persona 只能挂在一个 agent preset 内部（scope-only），且 prefix 是静态字符串。
+#   本插件注册的是**不同名**的段（persona-router），所以在顶层全局挂载不会与
+#   dsh-system-prompt 的 deployment:persona-prefix 相撞。
+#   但 preset 里若仍挂着 dsh-persona，两套人设会同时进入提示词 ——
+#   使用本插件时应把 preset 的 persona 行移除（或把 prefix 置空）。
+- insert:
+    - id: persona-router
+      name: 'dsh-plugin-persona-router'
+      config:
+        fallback: xiaojing

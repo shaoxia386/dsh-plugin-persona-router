@@ -1,0 +1,46 @@
+{
+  "name": "dsh-plugin-persona-router",
+  "version": "0.1.0",
+  "description": "Route the DeepSeek Harness system-prompt persona by model family: each family reads its own Markdown file, selected per turn without restarting.",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "shaoxia386",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "persona",
+    "system-prompt",
+    "model-routing"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shaoxia386/dsh-plugin-persona-router.git"
+  },
+  "homepage": "https://github.com/shaoxia386/dsh-plugin-persona-router#readme",
+  "bugs": {
+    "url": "https://github.com/shaoxia386/dsh-plugin-persona-router/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
