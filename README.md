@@ -1,6 +1,6 @@
 # dsh-plugin-persona-router
 
-按**模型家族**切换 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/DeepSeek-Harness) 的系统提示词人设：同一个会话里换了模型，人设跟着换——不用手动切 preset，也不用重启。人设是纯 Markdown，改文件即生效。
+按**模型家族**切换 DeepSeek Harness（DSH）的系统提示词人设：同一个会话里换了模型，人设跟着换——不用手动切 preset，也不用重启。人设是纯 Markdown，改文件即生效。
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
@@ -85,6 +85,14 @@ gemini → deepseek → glm → kimi → minimax → mimo → qwen → step → 
 - **`text` 回调能拿到 `modelSelection`** 是在 `0.2.2-rc.5` 上探针实测确认的；更新版本的 DSH 若改动该接口，需要适配。
 - 非法正则不会抛错，会退回「字面量小写子串匹配」。
 - 路径写错不会抛错，只会拿不到人设——检查插件日志里 `persona-router:` 开头的告警。
+
+## 自检
+
+```powershell
+node --test        # _test/persona-router.test.mjs：匹配、优先级、容错、缓存、热更新
+```
+
+仓库里的 `_test` 只用于开发验证，不会打进 npm 包。
 
 ## License
 
