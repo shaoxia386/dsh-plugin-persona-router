@@ -119,7 +119,7 @@ context.modelSelection = { provider: 'some-gateway', model: 'glm-5.2' }
 ## 已知限制
 
 - **人设是提示文本，不是强制约束。** 模型在极端情况下（例如 provider 的拒答路径）可能掉回默认身份。
-- **版本敏感**：`text` 回调能拿到 `modelSelection` 这一点是在 DSH `0.2.2-rc.5` 上用探针实测确认的（探针收到 `{"provider":"hajimi","model":"gemini-4-argon"}`）；插件随后在 `0.3.0-rc.4` 桌面端日常使用。更早或更晚的版本未做完整矩阵验证，DSH 若改动 `ctx.systemPrompt.section()` 的约定可能需要适配。
+- **版本敏感**：`text` 回调能拿到 `modelSelection` 这一点是在 DSH `0.2.2-rc.5` 上用探针实测确认的（探针收到 `{"provider":"hajimi","model":"gemini-4-argon"}`）；插件随后在 `0.3.0-rc.4` 桌面端日常使用。`0.3.0-rc.5` 已装进隔离 web profile 并启动加载通过；所用的 `@deepseek-ai/dsh-system-prompt` 0.3.0-rc.5 与 rc.4 的源码逐字节一致（只有 package.json 的版本字段变了）。`engines.dsh` 写的是 `>=0.2.2-rc.5 <0.3.0-0 || ^0.3.0-rc.4`，覆盖上面实测过的版本，不含未验证的 0.4 alpha；DSH 若再改 `ctx.systemPrompt.section()` 的约定可能需要适配。
 - **段落以可撤销 effect 注册**：卸载插件时由注册表摘除，不使用静态 prefix。
 - **不打包任何人设正文**：仓库只含路由代码；默认路径下没有文件时插件静默地不注入人设。
 - 缓存键是 `mtimeMs + size`：如果在同一毫秒内把文件改成**同样字节数**的不同内容，可能命中旧缓存（现实编辑几乎不会遇到）。

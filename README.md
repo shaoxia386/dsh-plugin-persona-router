@@ -82,7 +82,7 @@ gemini → deepseek → glm → kimi → minimax → mimo → qwen → step → 
 ## 已知限制
 
 - **人设是提示文本，不是强制约束**：provider 的拒答路径等极端情况下，模型可能掉回默认身份。
-- **`text` 回调能拿到 `modelSelection`** 是在 `0.2.2-rc.5` 上探针实测确认的；更新版本的 DSH 若改动该接口，需要适配。
+- **版本兼容**：`text` 回调能拿到 `modelSelection` 在 `0.2.2-rc.5` 上探针实测；`0.3.0-rc.4` 桌面端日常使用；`0.3.0-rc.5` 已在隔离 web profile 中启动加载通过，所用的 `@deepseek-ai/dsh-system-prompt` 源码与 rc.4 相同。`engines.dsh` 声明的就是这段实测范围（不含未验证的 0.4 alpha）；DSH 若再改 `ctx.systemPrompt.section()` 的约定仍需适配。
 - 非法正则不会抛错，会退回「字面量小写子串匹配」。
 - 路径写错不会抛错，只会拿不到人设——检查插件日志里 `persona-router:` 开头的告警。
 
