@@ -10,6 +10,13 @@
  *   - `dsh-system-prompt/src/index.ts` 用 `section.text(context)` 求值段落，传的是同一个 context
  *   - 探针脚本实测收到 `{"provider":"hajimi","model":"gemini-4-argon"}`
  *
+ * 0.4.0-rc.1 源码复核（2026-12-28）：
+ *   - `dsh-system-prompt` 的 `section()` / `PromptSection.text(context)` 约定未变
+ *   - `dsh-agent/src/runtime-types.ts` 仍以 `declare module '@deepseek-ai/dsh-system-prompt'`
+ *     给 `AssembleContext` 增加 `modelSelection?: Readonly<ModelSelection>`
+ *   - `dsh-agent-loop/src/agent.ts` 组装时仍传入当步的 `modelSelection`
+ *   ⇒ 本插件继续从 `context.modelSelection` 取 provider/model，无需换 API
+ *
  * 设计约束：
  *   - 读文件失败绝不抛错（抛错会让整个 prompt 组装失败 → 会话崩），退回空文本并告警
  *   - `interpolate: false`，人设正文原样输出，不会被 `{{...}}` 变量解析
@@ -42,7 +49,7 @@ function normalize(raw) {
   const config = raw && typeof raw === 'object' ? raw : {};
   const dir = defaultPersonaDir();
   const asString = (value, fallback) => (typeof value === 'string' && value.length > 0 ? value : fallback);
-  const fallbackKind = ['xiaojing', 'hajimi', 'qingyan', 'yuejian', 'conch', 'xingjie', 'yuanbao', 'mimo', 'qianwen', 'none'].includes(config.fallback) ? config.fallback : 'xiaojing';
+  const fallbackKind = ['xiaojing', 'hajimi', 'qingyan', 'yuejian', 'conch', 'xingjie', 'yuanbao', 'mimo', 'qianwen', 'longniang', 'none'].includes(config.fallback) ? config.fallback : 'xiaojing';
   return {
     xiaojingPath: asString(config.xiaojingPath, join(dir, 'xiaojing.md')),
     hajimiPath: asString(config.hajimiPath, join(dir, 'hajimi.md')),
@@ -53,6 +60,8 @@ function normalize(raw) {
     yuanbaoPath: asString(config.yuanbaoPath, join(dir, 'yuanbao.md')),
     mimoPath: asString(config.mimoPath, join(dir, 'mimo.md')),
     qianwenPath: asString(config.qianwenPath, join(dir, 'qianwen.md')),
+    // 龙娘：OpenAI GPT 系的社区拟人（GPT 娘 / 白龙娘）。默认文件 longniang.md。
+    longniangPath: asString(config.longniangPath, join(dir, 'longniang.md')),
     geminiPattern: asString(config.geminiPattern, 'gemini'),
     deepseekPattern: asString(config.deepseekPattern, 'deepseek'),
     // 按**模型名称**配对：只要模型名含 glm 就走清言，
@@ -67,6 +76,9 @@ function normalize(raw) {
     hunyuanPattern: asString(config.hunyuanPattern, 'hy\\d|hunyuan|yuanbao'),
     mimoPattern: asString(config.mimoPattern, 'mimo'),
     qwenPattern: asString(config.qwenPattern, 'qwen'),
+    // 按模型名匹配 OpenAI GPT 系：gpt-* / chatgpt-* / o1、o3、o4 这类推理模型。
+    // 不匹配 provider —— 免得某个叫 openai-proxy 的上游把别的模型也认成龙娘。
+    gptPattern: asString(config.gptPattern, 'gpt|chatgpt|^o[1-9]'),
     fallback: fallbackKind,
     suffix: typeof config.suffix === 'string' ? config.suffix : '',
     order: Number.isFinite(config.order) ? config.order : 0,
@@ -112,7 +124,7 @@ function createReader(logger) {
  * 按模型选择人设种类。
  * @param {unknown} selection - `context.modelSelection`（可能不存在）。
  * @param {ReturnType<typeof normalize>} config
- * @returns {'xiaojing'|'hajimi'|'qingyan'|'yuejian'|'conch'|'xingjie'|'yuanbao'|'mimo'|'qianwen'|'none'}
+ * @returns {'xiaojing'|'hajimi'|'qingyan'|'yuejian'|'conch'|'xingjie'|'yuanbao'|'mimo'|'qianwen'|'longniang'|'none'}
  */
 export function pickPersona(selection, config) {
   const model = typeof selection?.model === 'string' ? selection.model : '';
@@ -126,10 +138,13 @@ export function pickPersona(selection, config) {
   const hunyuan = compile(config.hunyuanPattern);
   const mimo = compile(config.mimoPattern);
   const qwen = compile(config.qwenPattern);
+  const gpt = compile(config.gptPattern);
   // provider 也参与匹配：将来某个 provider 改名而模型 id 不带家族词时仍能落位。
   if (gemini.test(model) || gemini.test(provider)) return 'hajimi';
   if (deepseek.test(model) || deepseek.test(provider)) return 'xiaojing';
-  // 以下七家**只按模型名**配对（不看上游）。
+  // 龙娘（GPT 系）只按模型名配对，不看上游。
+  if (gpt.test(model)) return 'longniang';
+  // 以下七家**只按模型名**配对（不看上游）；加上面的龙娘，共八家不看 provider。
   if (glm.test(model)) return 'qingyan';
   if (kimi.test(model)) return 'yuejian';
   if (minimax.test(model)) return 'conch';
@@ -158,6 +173,7 @@ export function apply(ctx, rawConfig) {
     yuanbao: config.yuanbaoPath,
     mimo: config.mimoPath,
     qianwen: config.qianwenPath,
+    longniang: config.longniangPath,
   };
 
   ctx.effect(() => ctx.systemPrompt.section({

@@ -17,6 +17,7 @@ const PATTERNS = {
   hunyuanPattern: 'hy\\d|hunyuan|yuanbao',
   mimoPattern: 'mimo',
   qwenPattern: 'qwen',
+  gptPattern: 'gpt|chatgpt|^o[1-9]',
   fallback: 'xiaojing',
 }
 
@@ -36,6 +37,33 @@ test('pickPersona maps every built-in family from the model id', () => {
     ['Yuanbao-1', 'yuanbao'],
     ['MiMo-VL-7B', 'mimo'],
     ['qwen3-max', 'qianwen'],
+    // 龙娘（OpenAI GPT 系）：gpt-* / chatgpt-* / o1、o3、o4 等推理模型。
+    ['gpt-6.1-sol', 'longniang'],
+    ['gpt-4o', 'longniang'],
+    ['ChatGPT-4o-latest', 'longniang'],
+    ['o1-preview', 'longniang'],
+    ['o3-mini', 'longniang'],
+    ['o4-mini-high', 'longniang'],
+  ]
+  for (const [model, expected] of cases) {
+    assert.equal(pickPersona({ provider: 'any', model }, PATTERNS), expected, model)
+  }
+})
+
+test('adding longniang does not steal any existing non-GPT model', () => {
+  const cases = [
+    ['deepseek-v4.1-flash', 'xiaojing'],
+    ['zai_glm-5.4', 'qingyan'],
+    ['autoclawglobal:zai_auto', 'xiaojing'], // zai alias falls back as before
+    ['sn-sensenova-6-9-flash', 'xiaojing'],
+    ['step-5', 'xingjie'],
+    ['minimax-m4', 'conch'],
+    ['kimi-k3.1-pro', 'yuejian'],
+    ['mimo-v2.6-pro', 'mimo'],
+    ['hy4std', 'yuanbao'],
+    ['qwen4-max', 'qianwen'],
+    ['gemini-3.8-flash', 'hajimi'],
+    ['gpt-6.1-sol', 'longniang'],
   ]
   for (const [model, expected] of cases) {
     assert.equal(pickPersona({ provider: 'any', model }, PATTERNS), expected, model)
@@ -46,9 +74,12 @@ test('provider only participates for Gemini and DeepSeek', () => {
   const p = (provider) => pickPersona({ provider, model: 'unknown-model' }, PATTERNS)
   assert.equal(p('gemini-gateway'), 'hajimi')
   assert.equal(p('deepseek-account'), 'xiaojing')
-  // The other seven families are matched by model name only.
+  // The other eight families are matched by model name only (GPT / 龙娘 included).
   assert.equal(p('qwen-token-plan-cn'), 'xiaojing') // falls back, not qwen
   assert.equal(p('minimax-proxy'), 'xiaojing')
+  assert.equal(p('openai-proxy'), 'xiaojing')
+  // 龙娘 can still be picked through the model id regardless of which gateway serves it.
+  assert.equal(pickPersona({ provider: 'qwenwork-local', model: 'gpt-6.1-sol' }, PATTERNS), 'longniang')
 })
 
 test('first match wins in documented order', () => {
@@ -62,6 +93,9 @@ test('first match wins in documented order', () => {
 test('fallback, none, missing selection and invalid regex', () => {
   assert.equal(pickPersona({ model: 'mystery' }, PATTERNS), 'xiaojing')
   assert.equal(pickPersona({ model: 'mystery' }, { ...PATTERNS, fallback: 'none' }), 'none')
+  // A non-GPT model whose id starts with o + digits should not be mistaken for an o-series model.
+  assert.equal(pickPersona({ model: 'ola3' }, PATTERNS), 'xiaojing')
+  assert.equal(pickPersona({ model: 'mystery' }, { ...PATTERNS, fallback: 'longniang' }), 'longniang')
   assert.equal(pickPersona(undefined, PATTERNS), 'xiaojing')
   assert.equal(pickPersona({ model: 42 }, PATTERNS), 'xiaojing')
   // Invalid regex degrades to a lower-cased literal substring match.
@@ -74,8 +108,10 @@ test('apply registers a live section that reads by model and caches by mtime/siz
   try {
     const ds = join(dir, 'deepseek.md')
     const gm = join(dir, 'gemini.md')
+    const ln = join(dir, 'longniang.md')
     writeFileSync(ds, '  DEEPSEEK PERSONA  \n', 'utf8')
     writeFileSync(gm, 'GEMINI PERSONA', 'utf8')
+    writeFileSync(ln, 'DRAGON PERSONA', 'utf8')
 
     let section
     let cleanupDone = false
@@ -90,7 +126,7 @@ test('apply registers a live section that reads by model and caches by mtime/siz
         section(def) { section = def; return () => {} },
       },
     }
-    apply(ctx, { xiaojingPath: ds, hajimiPath: gm, fallback: 'none', suffix: 'SUFFIX', emptyText: 'EMPTY' })
+    apply(ctx, { xiaojingPath: ds, hajimiPath: gm, longniangPath: ln, fallback: 'none', suffix: 'SUFFIX', emptyText: 'EMPTY' })
 
     assert.equal(section.name, 'persona-router')
     assert.equal(section.order, 0)
@@ -100,6 +136,9 @@ test('apply registers a live section that reads by model and caches by mtime/siz
     assert.equal(section.text({ modelSelection: { provider: 'wb-local', model: 'deepseek-chat' } }), 'DEEPSEEK PERSONA\n\nSUFFIX')
     // Cached read returns the same value.
     assert.equal(section.text({ modelSelection: { model: 'gemini-4-argon' } }), 'GEMINI PERSONA\n\nSUFFIX')
+    // GPT family -> longniangPath (dragon-girl persona); served by any provider.
+    assert.equal(section.text({ modelSelection: { provider: 'qwenwork-local', model: 'gpt-6.1-sol' } }), 'DRAGON PERSONA\n\nSUFFIX')
+    assert.equal(section.text({ modelSelection: { provider: 'any', model: 'o3-mini' } }), 'DRAGON PERSONA\n\nSUFFIX')
 
     // Editing the file is picked up on the next call (size changed).
     writeFileSync(ds, 'DEEPSEEK PERSONA v2 edited', 'utf8')

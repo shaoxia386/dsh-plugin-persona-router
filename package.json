@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-persona-router",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Route the DeepSeek Harness system-prompt persona by model family: each family reads its own Markdown file, selected per turn without restarting.",
   "license": "SEE LICENSE IN LICENSE",
   "author": "shaoxia386",
@@ -44,6 +44,6 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.5 <0.3.0-0 || ^0.3.0-rc.4"
+    "dsh": ">=0.2.2-rc.5 <0.3.0-0 || ^0.3.0-rc.4 || ^0.4.0-rc.1"
   }
 }
